@@ -9,8 +9,14 @@ import {
   positionLabel,
 } from "@/lib/types";
 import {
-  pointsForPhase,
+  MODE_COPY,
+  ZONE_POINTS,
+  findSetterZone,
+  pointForPlayer,
+  roleFromPosition,
   zoneAfterRotations,
+  type PlayMode,
+  type RallyStage,
 } from "@/lib/court-layout";
 
 function emptySlots(): { courtPosition: number; playerId: string | null }[] {
@@ -19,8 +25,6 @@ function emptySlots(): { courtPosition: number; playerId: string | null }[] {
     playerId: null,
   }));
 }
-
-type Phase = "service" | "serveReceive";
 
 function slotsEqual(
   a: { courtPosition: number; playerId: string | null }[],
@@ -72,7 +76,8 @@ export default function RotationsPanel({
   const [notes, setNotes] = useState(selected?.notes ?? "");
   const [slots, setSlots] = useState(selected?.slots ?? emptySlots());
   const [activeSpot, setActiveSpot] = useState<number | null>(null);
-  const [phase, setPhase] = useState<Phase>("service");
+  const [mode, setMode] = useState<PlayMode>("serveReceive");
+  const [stage, setStage] = useState<RallyStage>("ready");
   const [rotationStep, setRotationStep] = useState(0);
   const [animating, setAnimating] = useState(false);
   const prevCount = useRef(rotations.length);
@@ -87,7 +92,8 @@ export default function RotationsPanel({
       setSlots(emptySlots());
       setActiveSpot(null);
       setRotationStep(0);
-      setPhase("service");
+      setMode("serveReceive");
+      setStage("ready");
       return;
     }
     setSelectedId(rotation.id);
@@ -97,7 +103,8 @@ export default function RotationsPanel({
     setSlots(rotation.slots);
     setActiveSpot(null);
     setRotationStep(0);
-    setPhase("service");
+    setMode("serveReceive");
+    setStage("ready");
   }
 
   // After creating a rotation, jump to that saved card.
@@ -140,27 +147,41 @@ export default function RotationsPanel({
   );
 
   const info = ROTATION_SYSTEM_INFO[system];
-  const layout = pointsForPhase(phase);
+  const modeCopy = MODE_COPY[mode];
 
   const tokens = useMemo(() => {
-    return slots
+    const built = slots
       .filter((slot) => slot.playerId)
       .map((slot) => {
         const player = players.find((p) => p.id === slot.playerId) ?? null;
         const zone = zoneAfterRotations(slot.courtPosition, rotationStep);
-        const point = layout[zone];
+        const role = roleFromPosition(player?.position ?? "OH");
         return {
           startZone: slot.courtPosition,
           zone,
+          role,
           player,
           playerId: slot.playerId as string,
-          x: point.x,
-          y: point.y,
         };
       });
-  }, [slots, players, rotationStep, layout]);
+    const setterZone = findSetterZone(
+      built.map((t) => ({ zone: t.zone, role: t.role })),
+    );
+    return built.map((token) => {
+      const point = pointForPlayer({
+        system,
+        mode,
+        stage,
+        zone: token.zone,
+        role: token.role,
+        setterZone,
+      });
+      return { ...token, x: point.x, y: point.y, setterZone };
+    });
+  }, [slots, players, rotationStep, system, mode, stage]);
 
-  const setterCount = tokens.filter((t) => t.player?.position === "S").length;
+  const setterCount = tokens.filter((t) => t.role === "setter").length;
+  const setterZone = tokens[0]?.setterZone ?? 1;
 
   const dirty =
     selectedId === "new" ||
@@ -185,24 +206,34 @@ export default function RotationsPanel({
     );
   }
 
-  function setPhaseAnimated(next: Phase) {
-    if (next === phase) return;
+  function setModeAnimated(next: PlayMode) {
+    if (next === mode) return;
     setAnimating(true);
-    setPhase(next);
-    window.setTimeout(() => setAnimating(false), 550);
+    setMode(next);
+    setStage("ready");
+    window.setTimeout(() => setAnimating(false), 600);
   }
 
-  function runRotate() {
+  function playServeContact() {
+    if (animating) return;
+    setAnimating(true);
+    setStage((prev) => (prev === "ready" ? "ballServed" : "ready"));
+    window.setTimeout(() => setAnimating(false), 700);
+  }
+
+  function nextSideOutRotation() {
     if (animating) return;
     setAnimating(true);
     setActiveSpot(null);
+    setStage("ready");
     setRotationStep((step) => (step + 1) % 6);
     window.setTimeout(() => setAnimating(false), 700);
   }
 
   function resetDemo() {
     setRotationStep(0);
-    setPhase("service");
+    setMode("serveReceive");
+    setStage("ready");
     setActiveSpot(null);
   }
 
@@ -230,8 +261,10 @@ export default function RotationsPanel({
           Court lineup
         </h2>
         <p className="mt-2 max-w-2xl text-mist">
-          Circles are court spots. Put a face in each circle, then watch the
-          lineup move for service, serve receive, and a side-out rotate.
+          Build a six. Then toggle <strong>Serve receive</strong> or{" "}
+          <strong>Service</strong> and press <strong>Ball is served</strong> to
+          watch players leave their ready spots and switch to base — the real
+          movement after contact, not a circle around the court.
         </p>
       </div>
 
@@ -317,40 +350,48 @@ export default function RotationsPanel({
 
       <div className="mb-3 border border-navy/10 bg-white p-3">
         <p className="mb-2 text-xs uppercase tracking-[0.18em] text-mist">
-          Animate this rotation
+          Formation for this lineup
         </p>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => setPhaseAnimated("service")}
+            onClick={() => setModeAnimated("serveReceive")}
             className={`px-3 py-3 text-sm font-semibold ${
-              phase === "service"
-                ? "bg-navy text-white"
-                : "border border-navy/15 text-navy"
-            }`}
-          >
-            Service
-          </button>
-          <button
-            type="button"
-            onClick={() => setPhaseAnimated("serveReceive")}
-            className={`px-3 py-3 text-sm font-semibold ${
-              phase === "serveReceive"
+              mode === "serveReceive"
                 ? "bg-navy text-white"
                 : "border border-navy/15 text-navy"
             }`}
           >
             Serve receive
           </button>
+          <button
+            type="button"
+            onClick={() => setModeAnimated("service")}
+            className={`px-3 py-3 text-sm font-semibold ${
+              mode === "service"
+                ? "bg-navy text-white"
+                : "border border-navy/15 text-navy"
+            }`}
+          >
+            Service
+          </button>
         </div>
+        <button
+          type="button"
+          onClick={playServeContact}
+          disabled={animating || tokens.length === 0}
+          className="mt-2 w-full bg-lime px-3 py-3 text-sm font-semibold text-lime-ink disabled:opacity-60"
+        >
+          {stage === "ready" ? "Ball is served → switch to base" : "Reset to ready positions"}
+        </button>
         <div className="mt-2 flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={runRotate}
+            onClick={nextSideOutRotation}
             disabled={animating}
-            className="bg-lime px-3 py-2 text-sm font-semibold text-lime-ink disabled:opacity-60"
+            className="border border-navy/15 px-3 py-2 text-sm font-semibold text-navy disabled:opacity-60"
           >
-            {animating ? "Moving…" : "Side-out rotate →"}
+            Next rotation (side-out)
           </button>
           <button
             type="button"
@@ -360,11 +401,14 @@ export default function RotationsPanel({
             Reset view
           </button>
         </div>
-        <p className="mt-2 text-sm text-mist">
-          {phase === "service"
-            ? "Service: players in base zones (server at P1). Toggle to Serve receive to watch them slide into passing shape."
-            : "Serve receive: passers step in for the pass. Toggle back to Service to watch them return."}{" "}
-          Step {rotationStep + 1} of 6.
+        <p className="mt-2 text-sm font-semibold text-navy">
+          {modeCopy.title} ·{" "}
+          {stage === "ready" ? "Ready (before contact)" : "After serve contact"}
+        </p>
+        <p className="mt-1 text-sm text-mist">
+          {stage === "ready" ? modeCopy.ready : modeCopy.served} Rotation{" "}
+          {rotationStep + 1}/6
+          {setterCount > 0 ? ` · setter in P${setterZone}` : ""}.
         </p>
       </div>
 
@@ -378,12 +422,16 @@ export default function RotationsPanel({
         <div className="pointer-events-none absolute inset-y-[12%] left-6 w-0.5 bg-white/25" />
         <div className="pointer-events-none absolute inset-y-[12%] right-6 w-0.5 bg-white/25" />
         <div className="pointer-events-none absolute inset-x-6 bottom-[8%] h-0.5 bg-white/40" />
+        <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded bg-black/50 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-lime">
+          {stage === "ready" ? "Before serve" : "Ball served"}
+        </div>
 
-        {/* Empty zone guides (starting spots only while demo is at step 1) */}
+        {/* Empty zone guides for building the starting six */}
         {rotationStep === 0 &&
+          stage === "ready" &&
           [1, 2, 3, 4, 5, 6].map((zone) => {
-            const point = layout[zone];
-            const filled = tokens.some((t) => t.zone === zone);
+            const point = ZONE_POINTS[zone];
+            const filled = tokens.some((t) => t.startZone === zone);
             if (filled) return null;
             return (
               <button
@@ -418,7 +466,7 @@ export default function RotationsPanel({
                 prev === token.startZone ? null : token.startZone,
               );
             }}
-            className={`court-token absolute flex h-[4.5rem] w-[4.5rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 shadow-lg transition-all duration-500 ease-out ${
+            className={`court-token absolute flex h-[4.5rem] w-[4.5rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 shadow-lg transition-all duration-700 ease-out ${
               activeSpot === token.startZone
                 ? "border-lime scale-105"
                 : "border-white"
@@ -430,7 +478,7 @@ export default function RotationsPanel({
                 ? `center / cover no-repeat url(${token.player.photoData})`
                 : "#001633",
             }}
-            aria-label={`${token.player?.name ?? "Player"} in P${token.zone}`}
+            aria-label={`${token.player?.name ?? "Player"} rotational P${token.zone}`}
           >
             {!token.player?.photoData && (
               <span className="font-[family-name:var(--font-display)] text-xl font-bold text-lime">
@@ -450,8 +498,8 @@ export default function RotationsPanel({
             Assign face to P{activeSpot} ({COURT_LABELS[activeSpot]})
           </p>
           <p className="mt-1 text-xs text-mist">
-            Faces sit in the circles. Use Service / Serve receive and Side-out
-            rotate to animate the lineup.
+            Assign the starting six here. Photos come from Rosters. Then use
+            Serve receive / Service and Ball is served to animate.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
