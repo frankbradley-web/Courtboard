@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #09111a;
+  --court: #122033;
+  --line: #f3f6f9;
+  --mist: #9aabbc;
+  --volt: #c6ff3d;
+  --volt-ink: #10200a;
+  --warn: #ff7a59;
+  --panel: rgba(18, 32, 51, 0.72);
+  --background: #09111a;
+  --foreground: #f3f6f9;
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ink: var(--ink);
+  --color-court: var(--court);
+  --color-line: var(--line);
+  --color-mist: var(--mist);
+  --color-volt: var(--volt);
+  --color-volt-ink: var(--volt-ink);
+  --color-warn: var(--warn);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--ink);
+  color: var(--line);
+  font-family: var(--font-body), sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--volt) 55%, white);
+  color: var(--volt-ink);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes courtGlow {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+@keyframes streak {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.rise {
+  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rise-delay-1 {
+  animation-delay: 0.12s;
+}
+
+.rise-delay-2 {
+  animation-delay: 0.24s;
+}
+
+.rise-delay-3 {
+  animation-delay: 0.36s;
+}
+
+.court-glow {
+  animation: courtGlow 5s ease-in-out infinite;
+}
+
+.streak {
+  transform-origin: left;
+  animation: streak 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.court-lines {
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(50% - 1px),
+      rgba(243, 246, 249, 0.12) 50%,
+      transparent calc(50% + 1px),
+      transparent 100%
+    ),
+    linear-gradient(
+      rgba(243, 246, 249, 0.06) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(243, 246, 249, 0.06) 1px,
+      transparent 1px
+    );
+  background-size:
+    100% 100%,
+    48px 48px,
+    48px 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .court-glow,
+  .streak {
+    animation: none;
+  }
+}
