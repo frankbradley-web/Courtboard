@@ -1,30 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Figtree } from "next/font/google";
+import { Manrope, Poppins } from "next/font/google";
 import "./globals.css";
 
-const display = Bebas_Neue({
-  weight: "400",
+const display = Manrope({
   subsets: ["latin"],
+  weight: ["600", "700", "800"],
   variable: "--font-display",
 });
 
-const body = Figtree({
+const body = Poppins({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-body",
 });
 
 export const metadata: Metadata = {
-  title: "Courtboard",
-  description: "Roster and practice plans for your club volleyball team.",
+  title: "Brusa HS Locals · Courtboard",
+  description:
+    "Roster and practice plans for BRUSA HS Locals indoor club volleyball.",
   appleWebApp: {
     capable: true,
-    title: "Courtboard",
-    statusBarStyle: "black-translucent",
+    title: "Brusa Locals",
+    statusBarStyle: "default",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#09111a",
+  themeColor: "#e6fb6f",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,

@@ -127,7 +127,7 @@ export async function seedSampleTeam(teamId: string): Promise<void> {
       "Midweek Serve + Transition",
       date,
       "18:00",
-      "Main gym",
+      "BRUSA Main Facility",
       "Serve receive + left-side transition",
       "Sample plan — edit or delete anytime.",
     ],
