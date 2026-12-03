@@ -485,9 +485,9 @@ function Hero({
     <section className="relative isolate min-h-[100dvh] overflow-hidden bg-navy">
       <div
         className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: "url(/brand/indoor-hero.jpg)" }}
+        style={{ backgroundImage: "url(/brand/indoor-hero-women.jpg)" }}
       />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,22,51,0.55)_0%,rgba(0,22,51,0.72)_45%,rgba(0,22,51,0.94)_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,22,51,0.48)_0%,rgba(0,22,51,0.7)_42%,rgba(0,22,51,0.95)_100%)]" />
 
       <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-5xl flex-col px-5 pb-14 pt-6">
         <header className="flex items-start justify-between gap-3">
@@ -592,7 +592,7 @@ function SetupScreen({
     <main className="relative isolate min-h-dvh overflow-hidden bg-navy">
       <div
         className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: "url(/brand/indoor-hero.jpg)" }}
+        style={{ backgroundImage: "url(/brand/indoor-hero-women.jpg)" }}
       />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,22,51,0.55),rgba(0,22,51,0.92))]" />
       <div className="relative z-10 mx-auto flex min-h-dvh max-w-lg flex-col justify-end px-5 pb-12 pt-10">
