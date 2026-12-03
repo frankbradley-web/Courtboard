@@ -484,10 +484,13 @@ function Hero({
   return (
     <section className="relative isolate min-h-[100dvh] overflow-hidden bg-navy">
       <div
-        className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: "url(/brand/indoor-hero-women.jpg)" }}
+        className="absolute inset-0 bg-cover"
+        style={{
+          backgroundImage: "url(/brand/indoor-hero-women.jpg)",
+          backgroundPosition: "center 28%",
+        }}
       />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,22,51,0.48)_0%,rgba(0,22,51,0.7)_42%,rgba(0,22,51,0.95)_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,22,51,0.42)_0%,rgba(0,22,51,0.68)_42%,rgba(0,22,51,0.95)_100%)]" />
 
       <div className="relative z-10 mx-auto flex min-h-[100dvh] max-w-5xl flex-col px-5 pb-14 pt-6">
         <header className="flex items-start justify-between gap-3">
@@ -591,10 +594,13 @@ function SetupScreen({
   return (
     <main className="relative isolate min-h-dvh overflow-hidden bg-navy">
       <div
-        className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: "url(/brand/indoor-hero-women.jpg)" }}
+        className="absolute inset-0 bg-cover"
+        style={{
+          backgroundImage: "url(/brand/indoor-hero-women.jpg)",
+          backgroundPosition: "center 28%",
+        }}
       />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,22,51,0.55),rgba(0,22,51,0.92))]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,22,51,0.5),rgba(0,22,51,0.92))]" />
       <div className="relative z-10 mx-auto flex min-h-dvh max-w-lg flex-col justify-end px-5 pb-12 pt-10">
         <div className="self-start rounded-md bg-white px-3 py-2 shadow-sm">
           <img
