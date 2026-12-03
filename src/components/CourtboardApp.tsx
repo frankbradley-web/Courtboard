@@ -501,9 +501,9 @@ function Hero({
           <button
             type="button"
             onClick={isStaff ? onLock : onStaff}
-            className="border border-white/25 px-3 py-1.5 text-xs uppercase tracking-[0.18em] text-line transition hover:border-volt hover:text-volt"
+            className="shrink-0 whitespace-nowrap border border-white/25 px-3 py-1.5 text-xs uppercase tracking-[0.14em] text-line transition hover:border-volt hover:text-volt"
           >
-            {isStaff ? "Staff locked in" : "Staff unlock"}
+            {isStaff ? "Staff on" : "Staff PIN"}
           </button>
         </header>
 
