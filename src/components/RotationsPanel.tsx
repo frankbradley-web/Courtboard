@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Player, Rotation, RotationSystem } from "@/lib/types";
 import {
   COURT_LABELS,
@@ -21,6 +21,17 @@ function emptySlots(): { courtPosition: number; playerId: string | null }[] {
 }
 
 type Phase = "service" | "serveReceive";
+
+function slotsEqual(
+  a: { courtPosition: number; playerId: string | null }[],
+  b: { courtPosition: number; playerId: string | null }[],
+): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((slot) => {
+    const other = b.find((s) => s.courtPosition === slot.courtPosition);
+    return other?.playerId === slot.playerId;
+  });
+}
 
 export default function RotationsPanel({
   players,
@@ -64,6 +75,8 @@ export default function RotationsPanel({
   const [phase, setPhase] = useState<Phase>("service");
   const [rotationStep, setRotationStep] = useState(0);
   const [animating, setAnimating] = useState(false);
+  const prevCount = useRef(rotations.length);
+  const pendingNewName = useRef<string | null>(null);
 
   function loadRotation(rotation: Rotation | null) {
     if (!rotation) {
@@ -86,6 +99,24 @@ export default function RotationsPanel({
     setRotationStep(0);
     setPhase("service");
   }
+
+  // After creating a rotation, jump to that saved card.
+  useEffect(() => {
+    if (
+      selectedId === "new" &&
+      rotations.length > prevCount.current &&
+      pendingNewName.current
+    ) {
+      const created =
+        [...rotations]
+          .reverse()
+          .find((r) => r.name === pendingNewName.current) ??
+        rotations[rotations.length - 1];
+      pendingNewName.current = null;
+      if (created) loadRotation(created);
+    }
+    prevCount.current = rotations.length;
+  }, [rotations, selectedId]);
 
   // Keep selection in sync when parent list updates after save.
   useEffect(() => {
@@ -131,6 +162,14 @@ export default function RotationsPanel({
 
   const setterCount = tokens.filter((t) => t.player?.position === "S").length;
 
+  const dirty =
+    selectedId === "new" ||
+    !selected ||
+    selected.name !== name.trim() ||
+    selected.system !== system ||
+    selected.notes !== notes ||
+    !slotsEqual(selected.slots, slots);
+
   function assignToSpot(playerId: string | null) {
     if (activeSpot == null) return;
     setSlots((prev) =>
@@ -146,6 +185,13 @@ export default function RotationsPanel({
     );
   }
 
+  function setPhaseAnimated(next: Phase) {
+    if (next === phase) return;
+    setAnimating(true);
+    setPhase(next);
+    window.setTimeout(() => setAnimating(false), 550);
+  }
+
   function runRotate() {
     if (animating) return;
     setAnimating(true);
@@ -158,6 +204,22 @@ export default function RotationsPanel({
     setRotationStep(0);
     setPhase("service");
     setActiveSpot(null);
+  }
+
+  function saveCurrent() {
+    const payload = {
+      name: name.trim(),
+      system,
+      notes,
+      slots,
+    };
+    if (!payload.name) return;
+    if (selectedId === "new") {
+      pendingNewName.current = payload.name;
+      onCreate(payload);
+      return;
+    }
+    onSave({ id: selectedId, ...payload });
   }
 
   return (
@@ -253,51 +315,58 @@ export default function RotationsPanel({
         </div>
       )}
 
-      <div className="mb-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setPhase("service")}
-          className={`px-3 py-2 text-sm font-semibold ${
-            phase === "service"
-              ? "bg-navy text-white"
-              : "border border-navy/15 bg-white text-navy"
-          }`}
-        >
-          Service
-        </button>
-        <button
-          type="button"
-          onClick={() => setPhase("serveReceive")}
-          className={`px-3 py-2 text-sm font-semibold ${
-            phase === "serveReceive"
-              ? "bg-navy text-white"
-              : "border border-navy/15 bg-white text-navy"
-          }`}
-        >
-          Serve receive
-        </button>
-        <button
-          type="button"
-          onClick={runRotate}
-          disabled={animating}
-          className="bg-lime px-3 py-2 text-sm font-semibold text-lime-ink disabled:opacity-60"
-        >
-          {animating ? "Rotating…" : "Side-out rotate →"}
-        </button>
-        <button
-          type="button"
-          onClick={resetDemo}
-          className="border border-navy/15 px-3 py-2 text-sm font-semibold text-navy"
-        >
-          Reset demo
-        </button>
+      <div className="mb-3 border border-navy/10 bg-white p-3">
+        <p className="mb-2 text-xs uppercase tracking-[0.18em] text-mist">
+          Animate this rotation
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setPhaseAnimated("service")}
+            className={`px-3 py-3 text-sm font-semibold ${
+              phase === "service"
+                ? "bg-navy text-white"
+                : "border border-navy/15 text-navy"
+            }`}
+          >
+            Service
+          </button>
+          <button
+            type="button"
+            onClick={() => setPhaseAnimated("serveReceive")}
+            className={`px-3 py-3 text-sm font-semibold ${
+              phase === "serveReceive"
+                ? "bg-navy text-white"
+                : "border border-navy/15 text-navy"
+            }`}
+          >
+            Serve receive
+          </button>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={runRotate}
+            disabled={animating}
+            className="bg-lime px-3 py-2 text-sm font-semibold text-lime-ink disabled:opacity-60"
+          >
+            {animating ? "Moving…" : "Side-out rotate →"}
+          </button>
+          <button
+            type="button"
+            onClick={resetDemo}
+            className="border border-navy/15 px-3 py-2 text-sm font-semibold text-navy"
+          >
+            Reset view
+          </button>
+        </div>
+        <p className="mt-2 text-sm text-mist">
+          {phase === "service"
+            ? "Service: players in base zones (server at P1). Toggle to Serve receive to watch them slide into passing shape."
+            : "Serve receive: passers step in for the pass. Toggle back to Service to watch them return."}{" "}
+          Step {rotationStep + 1} of 6.
+        </p>
       </div>
-      <p className="mb-3 text-sm text-mist">
-        Showing rotation step {rotationStep + 1} of 6 ·{" "}
-        {phase === "service"
-          ? "Service: base zones, server at P1."
-          : "Serve receive: passers step in; still the same rotation order."}
-      </p>
 
       <div className="relative mx-auto mb-6 aspect-[3/4] w-full max-w-md overflow-hidden rounded-xl border-2 border-navy bg-[linear-gradient(180deg,#1e3a5f_0%,#0a1628_100%)] shadow-lg sm:aspect-[4/5]">
         {/* Court markings */}
@@ -467,38 +536,38 @@ export default function RotationsPanel({
       </div>
 
       {isStaff && (
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            disabled={busy || !name.trim()}
-            onClick={() => {
-              const payload = {
-                name: name.trim(),
-                system,
-                notes,
-                slots,
-              };
-              if (selectedId === "new") onCreate(payload);
-              else onSave({ id: selectedId, ...payload });
-            }}
-            className="bg-lime px-5 py-3 text-sm font-semibold text-lime-ink disabled:opacity-60"
-          >
-            {busy
-              ? "Saving…"
-              : selectedId === "new"
-                ? "Save new rotation"
-                : "Save rotation"}
-          </button>
-          {selectedId !== "new" && (
+        <div className="sticky bottom-3 z-10 space-y-2 border border-navy/10 bg-white/95 p-4 shadow-lg backdrop-blur">
+          <p className="text-sm text-navy">
+            {selectedId === "new"
+              ? "Saving creates its own rotation card you can open later."
+              : dirty
+                ? `Unsaved changes on “${name.trim() || "this rotation"}”.`
+                : `“${name}” is saved.`}
+          </p>
+          <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              disabled={busy}
-              onClick={() => onDelete(selectedId)}
-              className="text-sm text-warn"
+              disabled={busy || !name.trim() || (!dirty && selectedId !== "new")}
+              onClick={saveCurrent}
+              className="bg-lime px-5 py-3 text-sm font-semibold text-lime-ink disabled:opacity-60"
             >
-              Delete rotation
+              {busy
+                ? "Saving…"
+                : selectedId === "new"
+                  ? "Save this rotation"
+                  : "Save this rotation"}
             </button>
-          )}
+            {selectedId !== "new" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onDelete(selectedId)}
+                className="text-sm text-warn"
+              >
+                Delete this rotation
+              </button>
+            )}
+          </div>
         </div>
       )}
     </section>
