@@ -185,9 +185,9 @@ export default function CourtboardApp() {
         <div className="mx-auto flex max-w-5xl gap-1 px-3 py-2">
           {(
             [
-              ["roster", "Roster"],
+              ["roster", "Rosters"],
               ["rotations", "Rotations"],
-              ["practices", "Practices"],
+              ["practices", "Practice plans"],
             ] as const
           ).map(([id, label]) => (
             <button
