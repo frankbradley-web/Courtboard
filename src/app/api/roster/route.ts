@@ -29,8 +29,8 @@ export async function POST(request: Request) {
     );
     const sortOrder = (maxSort[0]?.m ?? -1) + 1;
     await sql(
-      `insert into players (team_id, name, jersey_number, position, status, notes, sort_order)
-       values ($1, $2, $3, $4, $5, $6, $7)`,
+      `insert into players (team_id, name, jersey_number, position, status, notes, photo_data, sort_order)
+       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         team.id,
         body.name,
@@ -38,6 +38,7 @@ export async function POST(request: Request) {
         body.position,
         body.status,
         body.notes ?? "",
+        body.photoData ?? "",
         sortOrder,
       ],
     );

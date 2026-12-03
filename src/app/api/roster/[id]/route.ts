@@ -15,8 +15,8 @@ export async function PATCH(request: Request, { params }: Params) {
     const body = await readJson(request, playerSchema);
     const updated = await sql(
       `update players
-       set name = $1, jersey_number = $2, position = $3, status = $4, notes = $5
-       where id = $6 and team_id = $7
+       set name = $1, jersey_number = $2, position = $3, status = $4, notes = $5, photo_data = $6
+       where id = $7 and team_id = $8
        returning id`,
       [
         body.name,
@@ -24,6 +24,7 @@ export async function PATCH(request: Request, { params }: Params) {
         body.position,
         body.status,
         body.notes ?? "",
+        body.photoData ?? "",
         id,
         team.id,
       ],

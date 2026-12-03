@@ -1,5 +1,5 @@
 import { getTeam, isStaffSession } from "@/lib/auth";
-import { listPlayers, listPractices } from "@/lib/data";
+import { listPlayers, listPractices, listRotations } from "@/lib/data";
 import { json } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +14,13 @@ export async function GET() {
       isSample: false,
       players: [],
       practices: [],
+      rotations: [],
     });
   }
-  const [players, practices, isStaff] = await Promise.all([
+  const [players, practices, rotations, isStaff] = await Promise.all([
     listPlayers(team.id),
     listPractices(team.id),
+    listRotations(team.id),
     isStaffSession(),
   ]);
   const isSample = practices.some((p) =>
@@ -31,5 +33,6 @@ export async function GET() {
     isSample,
     players,
     practices,
+    rotations,
   });
 }

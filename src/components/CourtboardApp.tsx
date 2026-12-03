@@ -13,9 +13,16 @@ import type {
   PlayerStatus,
   Position,
   Practice,
+  Rotation,
   TeamBootstrap,
 } from "@/lib/types";
-import { POSITIONS, STATUSES } from "@/lib/types";
+import {
+  POSITION_GROUPS,
+  STATUSES,
+  positionLabel,
+} from "@/lib/types";
+import { compressFacePhoto } from "@/lib/photo";
+import RotationsPanel from "@/components/RotationsPanel";
 
 const emptyBootstrap: TeamBootstrap = {
   configured: false,
@@ -24,6 +31,7 @@ const emptyBootstrap: TeamBootstrap = {
   isSample: false,
   players: [],
   practices: [],
+  rotations: [],
 };
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -67,6 +75,7 @@ export default function CourtboardApp() {
   const [practiceOpen, setPracticeOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [editingPractice, setEditingPractice] = useState<Practice | null>(null);
+  const [tab, setTab] = useState<"roster" | "rotations" | "practices">("roster");
   const [pending, startTransition] = useTransition();
 
   async function refresh() {
@@ -144,15 +153,28 @@ export default function CourtboardApp() {
             await refresh();
           });
         }}
-        onJumpRoster={() =>
-          document.getElementById("roster")?.scrollIntoView({ behavior: "smooth" })
-        }
+        onJumpRoster={() => {
+          setTab("roster");
+          requestAnimationFrame(() =>
+            document
+              .getElementById("main-tabs")
+              ?.scrollIntoView({ behavior: "smooth" }),
+          );
+        }}
+        onJumpPractices={() => {
+          setTab("practices");
+          requestAnimationFrame(() =>
+            document
+              .getElementById("main-tabs")
+              ?.scrollIntoView({ behavior: "smooth" }),
+          );
+        }}
       />
 
       {data.isSample && (
         <p className="mx-auto max-w-5xl px-5 pt-5 text-sm text-mist">
-          Sample roster and practice loaded so you can poke around — edit or
-          delete anything.
+          Sample roster, rotation, and practice loaded so you can poke around —
+          edit or delete anything.
         </p>
       )}
 
@@ -160,11 +182,40 @@ export default function CourtboardApp() {
         <p className="mx-auto max-w-5xl px-5 pt-4 text-sm text-warn">{error}</p>
       )}
 
+      <div
+        id="main-tabs"
+        className="sticky top-0 z-20 border-y border-navy/10 bg-paper/95 backdrop-blur"
+      >
+        <div className="mx-auto flex max-w-5xl gap-1 px-3 py-2">
+          {(
+            [
+              ["roster", "Roster"],
+              ["rotations", "Rotations"],
+              ["practices", "Practices"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={`flex-1 px-3 py-2.5 text-sm font-semibold ${
+                tab === id
+                  ? "bg-navy text-white"
+                  : "bg-white text-navy border border-navy/10"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {tab === "roster" && (
       <section id="roster" className="mx-auto max-w-5xl px-5 py-14">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.22em] text-mist">Roster</p>
-            <h2 className="mt-2 font-[family-name:var(--font-display)] text-5xl tracking-wide">
+            <h2 className="mt-2 font-[family-name:var(--font-display)] text-5xl font-extrabold tracking-tight">
               Who&apos;s on the floor
             </h2>
           </div>
@@ -188,22 +239,35 @@ export default function CourtboardApp() {
             body="Add your roster so practice plans have faces and numbers behind them."
           />
         ) : (
-          <ul className="divide-y divide-white/10 border-y border-navy/10">
+          <ul className="divide-y divide-navy/10 border-y border-navy/10">
             {data.players.map((player, index) => (
               <li
                 key={player.id}
                 className="rise flex items-center gap-4 py-4"
                 style={{ animationDelay: `${Math.min(index, 8) * 0.04}s` }}
               >
-                <span className="grid h-12 w-12 place-items-center bg-navy font-[family-name:var(--font-display)] text-2xl font-bold text-lime">
-                  {player.jerseyNumber ?? "—"}
-                </span>
+                {player.photoData ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={player.photoData}
+                    alt=""
+                    className="h-12 w-12 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="grid h-12 w-12 place-items-center bg-navy font-[family-name:var(--font-display)] text-2xl font-bold text-lime">
+                    {player.jerseyNumber ?? "—"}
+                  </span>
+                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <p className="truncate text-lg font-semibold">{player.name}</p>
-                    <span className="text-sm text-mist">{player.position}</span>
+                    <span className="text-sm text-mist">
+                      {positionLabel(player.position)}
+                    </span>
                   </div>
-                  <p className="text-sm text-mist">{statusLabel(player.status)}</p>
+                  <p className="text-sm text-mist">
+                    #{player.jerseyNumber ?? "—"} · {statusLabel(player.status)}
+                  </p>
                 </div>
                 {data.isStaff && (
                   <button
@@ -222,8 +286,87 @@ export default function CourtboardApp() {
           </ul>
         )}
       </section>
+      )}
 
-      <section id="practices" className="mx-auto max-w-5xl px-5 pb-24">
+      {tab === "rotations" && (
+        <RotationsPanel
+          players={data.players}
+          rotations={data.rotations}
+          isStaff={data.isStaff}
+          busy={pending}
+          onCreate={(payload) => {
+            setError(null);
+            startTransition(async () => {
+              try {
+                const next = await api<{ rotations: Rotation[] }>(
+                  "/api/rotations",
+                  {
+                    method: "POST",
+                    body: JSON.stringify(payload),
+                  },
+                );
+                setData((prev) => ({
+                  ...prev,
+                  rotations: next.rotations,
+                  isSample: false,
+                }));
+              } catch (err) {
+                setError(
+                  err instanceof Error ? err.message : "Could not save rotation.",
+                );
+              }
+            });
+          }}
+          onSave={(payload) => {
+            setError(null);
+            startTransition(async () => {
+              try {
+                const { id, ...body } = payload;
+                const next = await api<{ rotations: Rotation[] }>(
+                  `/api/rotations/${id}`,
+                  {
+                    method: "PATCH",
+                    body: JSON.stringify(body),
+                  },
+                );
+                setData((prev) => ({
+                  ...prev,
+                  rotations: next.rotations,
+                  isSample: false,
+                }));
+              } catch (err) {
+                setError(
+                  err instanceof Error ? err.message : "Could not save rotation.",
+                );
+              }
+            });
+          }}
+          onDelete={(id) => {
+            startTransition(async () => {
+              try {
+                const next = await api<{ rotations: Rotation[] }>(
+                  `/api/rotations/${id}`,
+                  { method: "DELETE" },
+                );
+                setData((prev) => ({
+                  ...prev,
+                  rotations: next.rotations,
+                  isSample: false,
+                }));
+              } catch (err) {
+                setError(
+                  err instanceof Error
+                    ? err.message
+                    : "Could not delete rotation.",
+                );
+              }
+            });
+          }}
+        />
+      )}
+
+      {tab === "practices" && (
+      <section id="practices" className="mx-auto max-w-5xl px-5 py-14 pb-24">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
             <p className="text-xs uppercase tracking-[0.22em] text-mist">
@@ -348,6 +491,7 @@ export default function CourtboardApp() {
           </div>
         )}
       </section>
+      )}
 
       {pinOpen && (
         <PinModal
@@ -474,12 +618,14 @@ function Hero({
   onStaff,
   onLock,
   onJumpRoster,
+  onJumpPractices,
 }: {
   teamName: string;
   isStaff: boolean;
   onStaff: () => void;
   onLock: () => void;
   onJumpRoster: () => void;
+  onJumpPractices: () => void;
 }) {
   return (
     <section className="relative isolate min-h-[100dvh] overflow-hidden bg-navy">
@@ -545,12 +691,13 @@ function Hero({
             >
               Open roster
             </button>
-            <a
-              href="#practices"
+            <button
+              type="button"
+              onClick={onJumpPractices}
               className="border border-white/40 px-5 py-3 text-sm font-semibold text-white transition hover:border-lime hover:text-lime"
             >
               See practices
-            </a>
+            </button>
           </div>
         </div>
       </div>
@@ -762,6 +909,7 @@ function PlayerModal({
     position: Position;
     status: PlayerStatus;
     notes: string;
+    photoData: string;
   }) => void;
   onDelete?: () => void;
   onClose: () => void;
@@ -774,6 +922,8 @@ function PlayerModal({
   const [position, setPosition] = useState<Position>(initial?.position ?? "OH");
   const [status, setStatus] = useState<PlayerStatus>(initial?.status ?? "active");
   const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [photoData, setPhotoData] = useState(initial?.photoData ?? "");
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   return (
     <ModalShell title={initial ? "Edit player" : "Add player"} onClose={onClose}>
@@ -787,9 +937,55 @@ function PlayerModal({
             position,
             status,
             notes,
+            photoData,
           });
         }}
       >
+        <Field label="Face photo">
+          <div className="flex items-center gap-3">
+            {photoData ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photoData}
+                alt=""
+                className="h-16 w-16 rounded-full object-cover"
+              />
+            ) : (
+              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-navy text-sm font-bold text-lime">
+                Photo
+              </span>
+            )}
+            <div className="space-y-2">
+              <input
+                type="file"
+                accept="image/*"
+                capture="user"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    setPhotoError(null);
+                    setPhotoData(await compressFacePhoto(file));
+                  } catch (err) {
+                    setPhotoError(
+                      err instanceof Error ? err.message : "Photo failed.",
+                    );
+                  }
+                }}
+              />
+              {photoData && (
+                <button
+                  type="button"
+                  className="text-sm text-warn"
+                  onClick={() => setPhotoData("")}
+                >
+                  Remove photo
+                </button>
+              )}
+            </div>
+          </div>
+          {photoError && <p className="text-sm text-warn">{photoError}</p>}
+        </Field>
         <Field label="Name">
           <input
             required
@@ -815,10 +1011,14 @@ function PlayerModal({
               onChange={(e) => setPosition(e.target.value as Position)}
               className="w-full border border-navy/15 bg-transparent px-3 py-3 outline-none ring-lime focus:ring-1"
             >
-              {POSITIONS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
+              {POSITION_GROUPS.map((group) => (
+                <optgroup key={group.id} label={group.label}>
+                  {group.options.map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {option.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </Field>
