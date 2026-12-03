@@ -451,7 +451,7 @@ export default function RotationsPanel({
                     {positionLabel(player.position)}
                   </p>
                 </div>
-                {isStaff && activeSpot != null && (
+                {isStaff && activeSpot != null && rotationStep === 0 && (
                   <button
                     type="button"
                     className="text-sm font-semibold text-navy"
