@@ -242,15 +242,26 @@ export default function CourtboardApp() {
                 className="rise flex items-center gap-4 py-4"
                 style={{ animationDelay: `${Math.min(index, 8) * 0.04}s` }}
               >
-                <span className="grid h-12 w-12 place-items-center bg-navy font-[family-name:var(--font-display)] text-2xl font-bold text-lime">
-                  {player.jerseyNumber ?? "—"}
-                </span>
+                {player.photoData ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={player.photoData}
+                    alt=""
+                    className="h-12 w-12 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="grid h-12 w-12 place-items-center bg-navy font-[family-name:var(--font-display)] text-2xl font-bold text-lime">
+                    {player.jerseyNumber ?? "—"}
+                  </span>
+                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <p className="truncate text-lg font-semibold">{player.name}</p>
                     <span className="text-sm text-mist">{player.position}</span>
                   </div>
-                  <p className="text-sm text-mist">{statusLabel(player.status)}</p>
+                  <p className="text-sm text-mist">
+                    #{player.jerseyNumber ?? "—"} · {statusLabel(player.status)}
+                  </p>
                 </div>
                 {data.isStaff && (
                   <button
@@ -924,47 +935,54 @@ function PlayerModal({
           });
         }}
       >
-        <Field label="Face photo">
+        <Field label="Player photo">
           <div className="flex items-center gap-3">
             {photoData ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={photoData}
                 alt=""
-                className="h-16 w-16 rounded-full object-cover"
+                className="h-16 w-16 shrink-0 rounded-full object-cover"
               />
             ) : (
-              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-navy text-sm font-bold text-lime">
-                Photo
+              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-navy text-xs font-bold text-lime">
+                No photo
               </span>
             )}
-            <div className="space-y-2">
-              <input
-                type="file"
-                accept="image/*"
-                capture="user"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  try {
-                    setPhotoError(null);
-                    setPhotoData(await compressFacePhoto(file));
-                  } catch (err) {
-                    setPhotoError(
-                      err instanceof Error ? err.message : "Photo failed.",
-                    );
-                  }
-                }}
-              />
+            <div className="min-w-0 flex-1 space-y-2">
+              <label className="inline-flex cursor-pointer items-center justify-center bg-navy px-3 py-2 text-sm font-semibold text-white">
+                {photoData ? "Change photo" : "Add photo"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  className="sr-only"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      setPhotoError(null);
+                      setPhotoData(await compressFacePhoto(file));
+                    } catch (err) {
+                      setPhotoError(
+                        err instanceof Error ? err.message : "Photo failed.",
+                      );
+                    }
+                  }}
+                />
+              </label>
               {photoData && (
                 <button
                   type="button"
-                  className="text-sm text-warn"
+                  className="block text-sm text-warn"
                   onClick={() => setPhotoData("")}
                 >
                   Remove photo
                 </button>
               )}
+              <p className="text-xs text-mist">
+                This photo shows on Rosters and in rotation circles.
+              </p>
             </div>
           </div>
           {photoError && <p className="text-sm text-warn">{photoError}</p>}
