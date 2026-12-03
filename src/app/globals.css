@@ -118,6 +118,11 @@ textarea {
   animation: marquee 22s linear infinite;
 }
 
+/* Smooth court token motion for rotation demos */
+.court-token {
+  will-change: left, top, transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .streak,

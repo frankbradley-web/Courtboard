@@ -16,11 +16,7 @@ import type {
   Rotation,
   TeamBootstrap,
 } from "@/lib/types";
-import {
-  POSITION_GROUPS,
-  STATUSES,
-  positionLabel,
-} from "@/lib/types";
+import { POSITION_GROUPS, STATUSES } from "@/lib/types";
 import { compressFacePhoto } from "@/lib/photo";
 import RotationsPanel from "@/components/RotationsPanel";
 
@@ -246,28 +242,15 @@ export default function CourtboardApp() {
                 className="rise flex items-center gap-4 py-4"
                 style={{ animationDelay: `${Math.min(index, 8) * 0.04}s` }}
               >
-                {player.photoData ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={player.photoData}
-                    alt=""
-                    className="h-12 w-12 rounded-full object-cover"
-                  />
-                ) : (
-                  <span className="grid h-12 w-12 place-items-center bg-navy font-[family-name:var(--font-display)] text-2xl font-bold text-lime">
-                    {player.jerseyNumber ?? "—"}
-                  </span>
-                )}
+                <span className="grid h-12 w-12 place-items-center bg-navy font-[family-name:var(--font-display)] text-2xl font-bold text-lime">
+                  {player.jerseyNumber ?? "—"}
+                </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <p className="truncate text-lg font-semibold">{player.name}</p>
-                    <span className="text-sm text-mist">
-                      {positionLabel(player.position)}
-                    </span>
+                    <span className="text-sm text-mist">{player.position}</span>
                   </div>
-                  <p className="text-sm text-mist">
-                    #{player.jerseyNumber ?? "—"} · {statusLabel(player.status)}
-                  </p>
+                  <p className="text-sm text-mist">{statusLabel(player.status)}</p>
                 </div>
                 {data.isStaff && (
                   <button
@@ -632,8 +615,8 @@ function Hero({
       <div
         className="absolute inset-0 bg-cover"
         style={{
-          backgroundImage: "url(/brand/indoor-hero-women.jpg)",
-          backgroundPosition: "center 28%",
+          backgroundImage: "url(/brand/indoor-hero-spike.jpg)",
+          backgroundPosition: "center 35%",
         }}
       />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,22,51,0.42)_0%,rgba(0,22,51,0.68)_42%,rgba(0,22,51,0.95)_100%)]" />
@@ -743,8 +726,8 @@ function SetupScreen({
       <div
         className="absolute inset-0 bg-cover"
         style={{
-          backgroundImage: "url(/brand/indoor-hero-women.jpg)",
-          backgroundPosition: "center 28%",
+          backgroundImage: "url(/brand/indoor-hero-spike.jpg)",
+          backgroundPosition: "center 35%",
         }}
       />
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,22,51,0.5),rgba(0,22,51,0.92))]" />
